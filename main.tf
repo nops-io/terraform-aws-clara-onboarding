@@ -70,6 +70,7 @@ module "child_roles" {
   payer_role_arn          = module.savings_analysis[0].role_arn
   permission_mode         = var.permission_mode
   organizational_unit_ids = var.organizational_unit_ids
+  stack_set_region        = var.stack_set_region
   tags                    = var.tags
 
   depends_on = [terraform_data.feature_guard]
@@ -91,6 +92,7 @@ module "commitment_management" {
   sharesave_template             = var.sharesave_template
   console_access_account_id      = var.console_access_account_id
   organizational_unit_ids        = var.organizational_unit_ids
+  stack_set_region               = var.stack_set_region
   tags                           = var.tags
 
   depends_on = [terraform_data.feature_guard]

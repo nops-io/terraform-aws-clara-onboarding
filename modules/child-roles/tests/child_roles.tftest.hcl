@@ -56,3 +56,36 @@ run "rejects_empty_targets" {
 
   expect_failures = [var.organizational_unit_ids]
 }
+
+run "default_region_keeps_the_instances_in_us_east_1" {
+  command = plan
+
+  variables {
+    permission_mode = "minimal"
+  }
+
+  assert {
+    condition     = one(aws_cloudformation_stack_set_instance.child[*].stack_set_instance_region) == "us-east-1"
+    error_message = "Without stack_set_region the instances must deploy to us-east-1, as before."
+  }
+}
+
+run "stack_set_region_moves_the_stack_set_and_its_instances" {
+  command = plan
+
+  variables {
+    permission_mode  = "minimal"
+    stack_set_region = "eu-west-1"
+  }
+
+  assert {
+    condition     = aws_cloudformation_stack_set.child.region == "eu-west-1"
+    error_message = "The StackSet must be managed in stack_set_region."
+  }
+
+  assert {
+    condition     = one(aws_cloudformation_stack_set_instance.child[*].region) == "eu-west-1"
+    error_message = "The instances must be managed from stack_set_region."
+  }
+
+}

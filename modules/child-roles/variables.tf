@@ -36,8 +36,8 @@ variable "stack_set_name" {
 
 variable "stack_set_region" {
   type        = string
-  description = "Region for the stack instances. IAM is global, so one region is enough."
-  default     = "us-east-1"
+  description = "Region the StackSet is managed in and its stack instances deploy to. IAM is global, so one region is enough. null keeps the StackSet in the provider's region and deploys the instances to us-east-1."
+  default     = null
 }
 
 variable "tags" {

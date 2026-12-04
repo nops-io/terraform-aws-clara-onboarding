@@ -341,3 +341,41 @@ run "sharesave_console_role_is_passed_through" {
   }
 }
 
+
+run "stack_set_region_with_child_roles" {
+  command = plan
+
+  variables {
+    enable_child_roles      = true
+    permission_mode         = "minimal"
+    organizational_unit_ids = ["r-abcd"]
+    stack_set_region        = "eu-west-1"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+    aws.sharesave = aws.sharesave
+  }
+
+  assert {
+    condition     = length(module.child_roles) == 1
+    error_message = "Child roles must still be created with a stack_set_region."
+  }
+}
+
+run "rejects_an_invalid_stack_set_region" {
+  command = plan
+
+  variables {
+    stack_set_region = "Europe"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+    aws.sharesave = aws.sharesave
+  }
+
+  expect_failures = [var.stack_set_region]
+}

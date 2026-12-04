@@ -3,9 +3,12 @@ locals {
   template_file = var.permission_mode == "full" ? "nops-sa-child-role.yaml" : "nops-sa-child-role-minimal.yaml"
 }
 
+# region: a null stack_set_region keeps the StackSet in the provider's region, as before
+# that input existed.
 resource "aws_cloudformation_stack_set" "child" {
   name             = var.stack_set_name
   description      = "Clara Savings Analysis child read role (${var.permission_mode})"
+  region           = var.stack_set_region
   permission_model = "SERVICE_MANAGED"
   call_as          = "SELF"
   capabilities     = ["CAPABILITY_NAMED_IAM"]
@@ -24,8 +27,11 @@ resource "aws_cloudformation_stack_set" "child" {
 }
 
 resource "aws_cloudformation_stack_set_instance" "child" {
-  stack_set_name            = aws_cloudformation_stack_set.child.name
-  stack_set_instance_region = var.stack_set_region
+  stack_set_name = aws_cloudformation_stack_set.child.name
+  # The provider refuses both at once. With region set, the instances deploy to that region.
+  # Without it, they deploy to us-east-1 as before.
+  region                    = var.stack_set_region
+  stack_set_instance_region = var.stack_set_region == null ? "us-east-1" : null
 
   deployment_targets {
     organizational_unit_ids = var.organizational_unit_ids

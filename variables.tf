@@ -210,6 +210,17 @@ variable "console_access_account_id" {
   }
 }
 
+variable "stack_set_region" {
+  type        = string
+  description = "Region for the child role StackSets (Savings Analysis and Commitment Management): where each StackSet is managed and where its stack instances deploy. Set it when your organization only allows some regions. null keeps the StackSets in the default provider's region and deploys the instances to us-east-1. CUR and CUR 2.0 exports stay in us-east-1 either way."
+  default     = null
+
+  validation {
+    condition     = var.stack_set_region == null || can(regex("^[a-z]{2}(-gov)?-[a-z]+-[0-9]$", var.stack_set_region))
+    error_message = "stack_set_region must be an AWS region such as us-east-1 or eu-west-1."
+  }
+}
+
 variable "organizational_unit_ids" {
   type        = list(string)
   description = "Organization root id (r-xxxx) or OU ids for the child role StackSets (Savings Analysis and Commitment Management). The payer account is never a target."

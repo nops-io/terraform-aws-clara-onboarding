@@ -186,6 +186,7 @@ Full examples are in `examples/`.
 | `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. | `""` |
 | `cur2_s3_prefix` | CUR 2.0 S3 prefix. | `nops-cur2` |
 | `organizational_unit_ids` | Root or OU ids for the child role StackSets (Savings Analysis and Commitment Management). | `[]` |
+| `stack_set_region` | Region for the child role StackSets: where each StackSet is managed and where its instances deploy. Set it when your organization only allows some regions. Unset keeps the StackSets in the default provider's region with instances in `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
 | `tags` | Tags for supported resources. | `{}` |
 
 ## Outputs

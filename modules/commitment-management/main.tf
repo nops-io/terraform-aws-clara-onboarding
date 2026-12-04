@@ -49,9 +49,12 @@ resource "aws_cloudformation_stack" "payer_read" {
 
 # Child read roles (NopsCMReadEC2Instances) in every member account, through a
 # service-managed StackSet.
+# region: a null stack_set_region keeps the StackSet in the provider's region, as before
+# that input existed.
 resource "aws_cloudformation_stack_set" "child" {
   name             = "nops-cm-child-roles"
   description      = "Clara Commitment Management child read role"
+  region           = var.stack_set_region
   permission_model = "SERVICE_MANAGED"
   call_as          = "SELF"
   capabilities     = ["CAPABILITY_NAMED_IAM"]
@@ -70,8 +73,11 @@ resource "aws_cloudformation_stack_set" "child" {
 }
 
 resource "aws_cloudformation_stack_set_instance" "child" {
-  stack_set_name            = aws_cloudformation_stack_set.child.name
-  stack_set_instance_region = var.stack_set_region
+  stack_set_name = aws_cloudformation_stack_set.child.name
+  # The provider refuses both at once. With region set, the instances deploy to that region.
+  # Without it, they deploy to us-east-1 as before.
+  region                    = var.stack_set_region
+  stack_set_instance_region = var.stack_set_region == null ? "us-east-1" : null
 
   deployment_targets {
     organizational_unit_ids = var.organizational_unit_ids
