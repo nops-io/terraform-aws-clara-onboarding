@@ -13,6 +13,12 @@ ENHANCEMENTS:
   `use_existing_legacy_cur` and `use_existing_cur2` need `create_cur_bucket = false`.
 - The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
 
+BUG FIXES:
+
+- The child role stack instances (Savings Analysis and Commitment Management) set `stack_set_instance_region` instead of
+  the `region` argument of `aws_cloudformation_stack_set_instance`, which AWS provider 6.x deprecates. They deploy to the
+  same region as in 0.1.1, and the StackSets keep `region = stack_set_region`.
+
 DEPRECATIONS:
 
 - `enable_child_roles`: Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0.

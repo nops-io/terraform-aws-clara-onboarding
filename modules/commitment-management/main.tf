@@ -74,10 +74,10 @@ resource "aws_cloudformation_stack_set" "child" {
 
 resource "aws_cloudformation_stack_set_instance" "child" {
   stack_set_name = aws_cloudformation_stack_set.child.name
-  # The provider refuses both at once. With region set, the instances deploy to that region.
-  # Without it, they deploy to us-east-1 as before.
-  region                    = var.stack_set_region
-  stack_set_instance_region = var.stack_set_region == null ? "us-east-1" : null
+  # Where the instances deploy: stack_set_region, or us-east-1 as before. This resource's own
+  # `region` argument is deprecated in favour of stack_set_instance_region and conflicts with it.
+  # The provider's refresh sets both from the same value, so a 0.1.1 state already holds this one.
+  stack_set_instance_region = coalesce(var.stack_set_region, "us-east-1")
 
   deployment_targets {
     organizational_unit_ids = var.organizational_unit_ids

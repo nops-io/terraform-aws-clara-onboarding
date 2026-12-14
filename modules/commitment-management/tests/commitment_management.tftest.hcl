@@ -149,3 +149,40 @@ run "sharesave_template_must_be_known" {
   expect_failures = [var.sharesave_template]
 }
 
+run "default_region_keeps_the_instances_in_us_east_1" {
+  command = plan
+
+  providers = {
+    aws           = aws
+    aws.sharesave = aws.sharesave
+  }
+
+  assert {
+    condition     = aws_cloudformation_stack_set_instance.child.stack_set_instance_region == "us-east-1"
+    error_message = "Without stack_set_region the instances must deploy to us-east-1, as before."
+  }
+}
+
+run "stack_set_region_sets_the_stack_set_and_the_instance_region" {
+  command = plan
+
+  variables {
+    stack_set_region = "eu-west-1"
+  }
+
+  providers = {
+    aws           = aws
+    aws.sharesave = aws.sharesave
+  }
+
+  assert {
+    condition     = aws_cloudformation_stack_set.child.region == "eu-west-1"
+    error_message = "The StackSet must be managed in stack_set_region, as in 0.1.1."
+  }
+
+  # The deprecated `region` argument is not used: it conflicts with stack_set_instance_region.
+  assert {
+    condition     = aws_cloudformation_stack_set_instance.child.stack_set_instance_region == "eu-west-1"
+    error_message = "The instances must deploy to stack_set_region through stack_set_instance_region."
+  }
+}
