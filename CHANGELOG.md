@@ -5,7 +5,8 @@
 ENHANCEMENTS:
 
 - `use_existing_legacy_cur` and `use_existing_cur2`: use a Legacy CUR or CUR 2.0 export that already delivers to `cur_bucket_name`.
-  The module creates nothing for it and reports its name in the outputs and `registration`.
+  The module creates nothing for it. An existing Legacy CUR name is in the `cur_report_name` output and `registration`;
+  an existing CUR 2.0 export name is in `registration` only.
 - The plan checks an existing Legacy CUR: hourly granularity, resource IDs, delivery to `cur_bucket_name` and `cur_s3_prefix`,
   and `us-east-1`. There is no plan-time check for an existing CUR 2.0 export.
 - The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
