@@ -9,6 +9,8 @@ ENHANCEMENTS:
   an existing CUR 2.0 export name is in `registration` only.
 - The plan checks an existing Legacy CUR: hourly granularity, resource IDs, delivery to `cur_bucket_name` and `cur_s3_prefix`,
   and `us-east-1`. There is no plan-time check for an existing CUR 2.0 export.
+- `cur_s3_prefix` and `cur2_s3_prefix` can be empty for an existing export that writes to the bucket root.
+  `use_existing_legacy_cur` and `use_existing_cur2` need `create_cur_bucket = false`.
 - The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
 
 BUG FIXES:
@@ -23,9 +25,9 @@ DEPRECATIONS:
 
 ENHANCEMENTS:
 
-- `stack_set_region`: one input that sets the region the Savings Analysis and Commitment Management child role stack
-  instances deploy to, for organizations whose policies only allow some regions. The StackSets stay in the default
-  provider's region. Unset keeps the 0.1.0 behaviour, so existing StackSets are not replaced.
+- `stack_set_region`: one input that moves the Savings Analysis and Commitment Management child role StackSets, and the
+  member-account stacks they deploy, to another region, for organizations whose policies only allow some regions. Unset
+  keeps the 0.1.0 behaviour, so existing StackSets are not replaced.
 
 ## 0.1.0
 
