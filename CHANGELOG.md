@@ -13,10 +13,6 @@ ENHANCEMENTS:
   `use_existing_legacy_cur` and `use_existing_cur2` need `create_cur_bucket = false`.
 - The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
 
-BUG FIXES:
-
-- `stack_set_region` moves only the stack instances. The StackSets stay in the default provider's region (commit `6ab6035`).
-
 DEPRECATIONS:
 
 - `enable_child_roles`: Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0.

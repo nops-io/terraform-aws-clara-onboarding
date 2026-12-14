@@ -70,7 +70,7 @@ run "default_region_keeps_the_instances_in_us_east_1" {
   }
 }
 
-run "stack_set_region_moves_only_the_instances" {
+run "stack_set_region_moves_the_stack_set_and_its_instances" {
   command = plan
 
   variables {
@@ -79,7 +79,13 @@ run "stack_set_region_moves_only_the_instances" {
   }
 
   assert {
-    condition     = one(aws_cloudformation_stack_set_instance.child[*].stack_set_instance_region) == "eu-west-1"
-    error_message = "The instances must deploy to stack_set_region."
+    condition     = aws_cloudformation_stack_set.child.region == "eu-west-1"
+    error_message = "The StackSet must be managed in stack_set_region."
   }
+
+  assert {
+    condition     = one(aws_cloudformation_stack_set_instance.child[*].region) == "eu-west-1"
+    error_message = "The instances must be managed from stack_set_region."
+  }
+
 }

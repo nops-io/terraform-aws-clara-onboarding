@@ -210,7 +210,7 @@ Full examples are in `examples/`.
 | `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. Required with `use_existing_cur2`. | `""` |
 | `cur2_s3_prefix` | CUR 2.0 S3 prefix. Can be `""` (bucket root) only with `use_existing_cur2`. | `nops-cur2` |
 | `organizational_unit_ids` | Root or OU ids for the child role StackSet that Commitment Management deploys. Also used by the deprecated `enable_child_roles`. | `[]` |
-| `stack_set_region` | Region the child role stack instances deploy to. Set it when your organization only allows some regions. The StackSets are managed in the default provider's region, so point that provider at an allowed region too. Unset deploys the instances to `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
+| `stack_set_region` | Region for the child role StackSets: where each StackSet is managed and where its instances deploy. Set it when your organization only allows some regions. Unset keeps the StackSets in the default provider's region with instances in `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
 | `tags` | Tags for supported resources. | `{}` |
 
 ## Outputs

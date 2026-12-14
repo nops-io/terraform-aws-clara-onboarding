@@ -76,7 +76,7 @@ variable "organizational_unit_ids" {
 
 variable "stack_set_region" {
   type        = string
-  description = "Region the stack instances deploy to. IAM is global, so one region is enough. The StackSet itself is always managed in the default provider's region, so point that provider at a region your organization allows. null deploys the instances to us-east-1."
+  description = "Region the StackSet is managed in and its stack instances deploy to. IAM is global, so one region is enough. null keeps the StackSet in the provider's region and deploys the instances to us-east-1."
   default     = null
 }
 
