@@ -401,6 +401,17 @@ run "root_passes_existing_export_names_to_registration" {
     aws.sharesave = aws.sharesave
   }
 
+  override_data {
+    target = module.savings_analysis[0].data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "nops-test-cur-bucket"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
   assert {
     condition = (
       nonsensitive(output.registration.cur_report_name) == "acme_cur" &&

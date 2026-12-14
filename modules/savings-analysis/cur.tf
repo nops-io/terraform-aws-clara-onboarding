@@ -136,6 +136,51 @@ resource "terraform_data" "export_choice_guard" {
       condition     = !(var.create_cur2 && var.use_existing_cur2)
       error_message = "create_cur2 and use_existing_cur2 cannot both be true: choose whether the module creates the CUR 2.0 export or uses yours."
     }
+    precondition {
+      condition     = !var.use_existing_legacy_cur || var.cur_report_name != ""
+      error_message = "use_existing_legacy_cur needs cur_report_name: the name of your existing Legacy CUR."
+    }
+    precondition {
+      condition     = !var.use_existing_cur2 || var.cur2_export_name != ""
+      error_message = "use_existing_cur2 needs cur2_export_name: the name of your existing CUR 2.0 export."
+    }
+  }
+}
+
+# Read only when the Legacy CUR already exists. Fails the plan when no report has that
+# name.
+data "aws_cur_report_definition" "existing" {
+  provider    = aws.us_east_1
+  count       = var.use_existing_legacy_cur ? 1 : 0
+  report_name = local.cur_report_name
+}
+
+# Clara reads hourly data with resource IDs from cur_bucket_name/cur_s3_prefix in
+# us-east-1, so an existing Legacy CUR must match all of that.
+resource "terraform_data" "existing_legacy_cur_guard" {
+  count = var.use_existing_legacy_cur ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = data.aws_cur_report_definition.existing[0].time_unit == "HOURLY"
+      error_message = "The Legacy CUR ${local.cur_report_name} must have hourly granularity. Its granularity is ${data.aws_cur_report_definition.existing[0].time_unit}."
+    }
+    precondition {
+      condition     = contains(data.aws_cur_report_definition.existing[0].additional_schema_elements, "RESOURCES")
+      error_message = "The Legacy CUR ${local.cur_report_name} must include resource IDs."
+    }
+    precondition {
+      condition     = data.aws_cur_report_definition.existing[0].s3_bucket == var.cur_bucket_name
+      error_message = "The Legacy CUR ${local.cur_report_name} delivers to ${data.aws_cur_report_definition.existing[0].s3_bucket}, not ${var.cur_bucket_name}."
+    }
+    precondition {
+      condition     = data.aws_cur_report_definition.existing[0].s3_prefix == var.cur_s3_prefix
+      error_message = "The Legacy CUR ${local.cur_report_name} uses the S3 prefix ${data.aws_cur_report_definition.existing[0].s3_prefix}. Set cur_s3_prefix to that value."
+    }
+    precondition {
+      condition     = data.aws_cur_report_definition.existing[0].s3_region == "us-east-1"
+      error_message = "The Legacy CUR ${local.cur_report_name} must deliver to a bucket in us-east-1."
+    }
   }
 }
 
