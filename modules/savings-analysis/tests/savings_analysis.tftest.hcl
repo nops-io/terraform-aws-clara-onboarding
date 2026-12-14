@@ -552,3 +552,35 @@ run "use_existing_cur2_needs_a_name" {
 
   expect_failures = [terraform_data.export_choice_guard]
 }
+
+run "existing_legacy_cur_must_be_in_us_east_1" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "eu-west-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
