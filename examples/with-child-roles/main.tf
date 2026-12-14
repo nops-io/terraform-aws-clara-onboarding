@@ -1,6 +1,9 @@
 # Savings Analysis plus the child read role across the organization. Run in the
 # payer (management) account. The StackSet needs trusted access for CloudFormation
 # StackSets on the organization.
+#
+# Deprecated: Clara's Terraform setup onboards the payer account only. This example
+# is kept for existing configurations and enable_child_roles will be removed in 1.0.
 
 terraform {
   required_version = ">= 1.6.0"

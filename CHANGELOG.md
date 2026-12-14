@@ -1,6 +1,24 @@
 # Changelog
 
-## 0.1.1 (Unreleased)
+## 0.2.0 (Unreleased)
+
+ENHANCEMENTS:
+
+- `use_existing_legacy_cur` and `use_existing_cur2`: use a Legacy CUR or CUR 2.0 export that already delivers to `cur_bucket_name`.
+  The module creates nothing for it and reports its name in the outputs and `registration`.
+- The plan checks an existing Legacy CUR: hourly granularity, resource IDs, delivery to `cur_bucket_name` and `cur_s3_prefix`,
+  and `us-east-1`. There is no plan-time check for an existing CUR 2.0 export.
+- The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
+
+BUG FIXES:
+
+- `stack_set_region` moves only the stack instances. The StackSets stay in the default provider's region (commit `6ab6035`).
+
+DEPRECATIONS:
+
+- `enable_child_roles`: Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0.
+
+## 0.1.1
 
 ENHANCEMENTS:
 

@@ -9,7 +9,7 @@ Use one module for every AWS onboarding feature. Enable the features you want wi
 | Feature | Variable | Creates |
 |---|---|---|
 | Savings Analysis | `enable_savings_analysis` (default `true`) | Integration role with a locked trust, Minimum or Full Platform policies, CUR bucket, Legacy CUR, optional CUR 2.0 export |
-| Child roles | `enable_child_roles` (default `false`) | Read role in every member account of your organization, deployed with a service-managed StackSet. Requires Savings Analysis. |
+| Child roles (deprecated) | `enable_child_roles` (default `false`) | Read role in every member account of your organization, deployed with a service-managed StackSet. Requires Savings Analysis. Deprecated: see Inputs. |
 | Commitment Management | `enable_commitment_management` (default `false`) | Central role, payer read role, child read roles (StackSet) and the ShareSave role in a dedicated child account. Requires Savings Analysis. |
 
 Full Platform is not a separate feature. It is `permission_mode = "full"` on Savings Analysis.
@@ -81,7 +81,7 @@ Use one of the onboarding paths per payer account: the CloudFormation wizard, th
 
 - Terraform `>= 1.6.0`
 - AWS provider `~> 6.0`, `random ~> 3.6`, `time ~> 0.12`
-- Run in the payer (management) account. Child roles and Commitment Management also need CloudFormation StackSets trusted access for the organization.
+- Run in the payer (management) account. Commitment Management (and the deprecated child roles) also needs CloudFormation StackSets trusted access for the organization.
 - A second provider, `aws.sharesave`, configured for a dedicated child account. It is used only when `enable_commitment_management = true`, and the module refuses to deploy the ShareSave role into the payer account.
 - A `us-east-1` provider, passed as `aws.us_east_1`. CUR and BCM data exports are only available in `us-east-1`.
 - Cost Explorer enabled in the payer account, and the root user must allow IAM access to billing information. Without both, Clara's `ce:` checks fail with "User not enabled for cost explorer access". The module cannot set either.
@@ -107,7 +107,27 @@ module "clara" {
 }
 ```
 
-Savings Analysis, Full Platform, with child roles:
+Savings Analysis, Full Platform:
+
+```hcl
+module "clara" {
+  source  = "nops-io/clara-onboarding/aws"
+  version = "~> 0.1"
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+    aws.sharesave = aws # required, but used only when enable_commitment_management = true
+  }
+
+  client_id       = "<clara-client-id>"
+  cur_bucket_name = "<globally-unique-bucket>"
+  permission_mode = "full"
+  create_cur2     = true
+}
+```
+
+Bring your own CUR: deliver into an existing bucket and reuse an existing Legacy CUR. The module creates neither, and the existing report must already match (see Notes):
 
 ```hcl
 module "clara" {
@@ -121,11 +141,13 @@ module "clara" {
   }
 
   client_id               = "<clara-client-id>"
-  cur_bucket_name         = "<globally-unique-bucket>"
-  permission_mode         = "full"
-  create_cur2             = true
-  enable_child_roles      = true
-  organizational_unit_ids = ["<organization-root-id>"]
+  cur_bucket_name         = "<your-existing-cur-bucket>" # must be in us-east-1
+  create_cur_bucket       = false
+  create_legacy_cur       = false
+  use_existing_legacy_cur = true
+  cur_report_name         = "<your-existing-legacy-cur-name>"
+  cur_s3_prefix           = "<prefix-of-your-existing-legacy-cur>"
+  permission_mode         = "minimal"
 }
 ```
 
@@ -165,7 +187,7 @@ Full examples are in `examples/`.
 | Name | Description | Default |
 |---|---|---|
 | `enable_savings_analysis` | Deploy the Savings Analysis integration. | `true` |
-| `enable_child_roles` | Deploy the child role StackSet. Requires Savings Analysis. | `false` |
+| `enable_child_roles` | Deploy the child role StackSet. Requires Savings Analysis. Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0. | `false` |
 | `enable_commitment_management` | Deploy Commitment Management. Requires Savings Analysis and `aws.sharesave`. | `false` |
 | `commitment_external_id` | ExternalId for the Commitment Management central role. Sensitive. Generated when null. | `null` |
 | `sharesave_external_id` | ExternalId for the ShareSave role. Sensitive. Generated when null. | `null` |
@@ -181,11 +203,13 @@ Full examples are in `examples/`.
 | `console_access_account_id` | Account whose root may use the ShareSave console role. Used with `sharesave_template = dual`. | Clara's production account |
 | `create_legacy_cur` | Create the Legacy CUR. | `true` |
 | `create_cur2` | Create the CUR 2.0 export. | `false` |
-| `cur_report_name` | Legacy CUR report name. Empty means `nops_cur_<client_id>_hourly`. | `""` |
+| `use_existing_legacy_cur` | `true`: use a Legacy CUR named `cur_report_name` that already delivers to `cur_bucket_name`. The module creates nothing for it. Set `create_legacy_cur = false` too. | `false` |
+| `use_existing_cur2` | `true`: use a CUR 2.0 export named `cur2_export_name` that already delivers to `cur_bucket_name`. The module creates nothing for it. Set `create_cur2 = false` too. | `false` |
+| `cur_report_name` | Legacy CUR report name. Empty means `nops_cur_<client_id>_hourly`. Required with `use_existing_legacy_cur`. | `""` |
 | `cur_s3_prefix` | Legacy CUR S3 prefix. Match what you enter in Clara. | `nops-cur` |
-| `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. | `""` |
+| `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. Required with `use_existing_cur2`. | `""` |
 | `cur2_s3_prefix` | CUR 2.0 S3 prefix. | `nops-cur2` |
-| `organizational_unit_ids` | Root or OU ids for the child role StackSets (Savings Analysis and Commitment Management). | `[]` |
+| `organizational_unit_ids` | Root or OU ids for the child role StackSet that Commitment Management deploys. Also used by the deprecated `enable_child_roles`. | `[]` |
 | `stack_set_region` | Region the child role stack instances deploy to. Set it when your organization only allows some regions. The StackSets are managed in the default provider's region, so point that provider at an allowed region too. Unset deploys the instances to `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
 | `tags` | Tags for supported resources. | `{}` |
 
@@ -196,8 +220,8 @@ Full examples are in `examples/`.
 | `role_arn`, `role_name` | Integration role. |
 | `external_id` | ExternalId. Sensitive. |
 | `permission_mode` | Permission level of the integration role: `minimal` or `full`. |
-| `cur_bucket_name`, `cur_report_name`, `cur2_export_arn` | CUR resources, or `null`. |
-| `child_role_name` | Savings Analysis child role deployed to member accounts, or `null`. |
+| `cur_bucket_name`, `cur_report_name`, `cur2_export_arn` | CUR resources, or `null`. `cur_report_name` is also set for an existing Legacy CUR. `cur2_export_arn` is set only for a CUR 2.0 export the module creates. The name of either export is in `registration`. |
+| `child_role_name` | Deprecated child role deployed to member accounts, or `null`. |
 | `commitment_central_role_arn` | Commitment Management central role, or `null`. |
 | `commitment_sharesave_role_arn` | ShareSave role, or `null`. |
 | `registration` | All registration values in one object. Sensitive. |
@@ -223,6 +247,8 @@ Review `modules/savings-analysis/policies/` for the full documents, or see
 - The ShareSave role must be in a dedicated child account. The module refuses to deploy it into the payer.
 - Commitment Management creates CloudFormation stacks with the same templates Clara's wizard uses. A stack name collision with an existing Clara stack fails the plan.
 - An existing CUR bucket is never changed. A bucket policy is a single document, so writing one would replace the policy the customer already has. The module reads the bucket and fails the plan unless it is in us-east-1.
+- An existing Legacy CUR (`use_existing_legacy_cur = true`) is checked at plan time. It must be hourly, include resource IDs, deliver to `cur_bucket_name` under `cur_s3_prefix`, and be in us-east-1. A missing report fails the plan. There is no plan-time check for an existing CUR 2.0 export, because AWS has no data source for it. Check its name and prefix yourself.
+- `use_existing_*` and `create_*` cannot both be `true` for the same export.
 - Commitment Management deploys ShareSave into one dedicated account. Clara's wizard can also deploy it to several purchase accounts through a StackSet. The module does not do that yet.
 - IAM names are account-wide. An account that already has the Clara CloudFormation stacks needs those resources imported before this module can run.
 - The ExternalId is a shared secret for the trust. Changing it breaks the trust until Clara is updated.
@@ -233,7 +259,7 @@ Review `modules/savings-analysis/policies/` for the full documents, or see
 
 - `examples/savings-analysis-minimum`
 - `examples/savings-analysis-full`
-- `examples/with-child-roles`
+- `examples/with-child-roles` (deprecated child roles)
 - `examples/commitment-management`
 - `examples/headless-registration` (needs the `nops-io/clara` provider)
 
