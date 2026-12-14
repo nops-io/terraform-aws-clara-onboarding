@@ -191,7 +191,7 @@ resource "terraform_data" "existing_legacy_cur_guard" {
     }
     precondition {
       condition     = data.aws_cur_report_definition.existing[0].s3_prefix == var.cur_s3_prefix
-      error_message = "The Legacy CUR ${local.cur_report_name} uses the S3 prefix ${data.aws_cur_report_definition.existing[0].s3_prefix}. Set cur_s3_prefix to that value."
+      error_message = "The Legacy CUR ${local.cur_report_name} uses the S3 prefix \"${data.aws_cur_report_definition.existing[0].s3_prefix}\". Set cur_s3_prefix to that value (\"\" is the bucket root)."
     }
     precondition {
       condition     = data.aws_cur_report_definition.existing[0].s3_region == "us-east-1"
