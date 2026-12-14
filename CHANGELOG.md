@@ -4,9 +4,9 @@
 
 ENHANCEMENTS:
 
-- `stack_set_region`: one input that moves the Savings Analysis and Commitment Management child role StackSets, and the
-  member-account stacks they deploy, to another region, for organizations whose policies only allow some regions. Unset
-  keeps the 0.1.0 behaviour, so existing StackSets are not replaced.
+- `stack_set_region`: one input that sets the region the Savings Analysis and Commitment Management child role stack
+  instances deploy to, for organizations whose policies only allow some regions. The StackSets stay in the default
+  provider's region. Unset keeps the 0.1.0 behaviour, so existing StackSets are not replaced.
 
 ## 0.1.0
 

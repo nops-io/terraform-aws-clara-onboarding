@@ -212,7 +212,7 @@ variable "console_access_account_id" {
 
 variable "stack_set_region" {
   type        = string
-  description = "Region for the child role StackSets (Savings Analysis and Commitment Management): where each StackSet is managed and where its stack instances deploy. Set it when your organization only allows some regions. null keeps the StackSets in the default provider's region and deploys the instances to us-east-1. CUR and CUR 2.0 exports stay in us-east-1 either way."
+  description = "Region the child role stack instances (Savings Analysis and Commitment Management) deploy to. Set it when your organization only allows some regions. The StackSets themselves are managed in the default provider's region, so point that provider at an allowed region too. null deploys the instances to us-east-1. CUR and CUR 2.0 exports stay in us-east-1 either way."
   default     = null
 
   validation {
