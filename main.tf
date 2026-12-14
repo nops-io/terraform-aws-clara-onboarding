@@ -55,9 +55,11 @@ module "savings_analysis" {
   cur_bucket_name              = var.cur_bucket_name
   create_cur_bucket            = var.create_cur_bucket
   create_legacy_cur            = var.create_legacy_cur
+  use_existing_legacy_cur      = var.use_existing_legacy_cur
   cur_report_name              = var.cur_report_name
   cur_s3_prefix                = var.cur_s3_prefix
   create_cur2                  = var.create_cur2
+  use_existing_cur2            = var.use_existing_cur2
   cur2_export_name             = var.cur2_export_name
   cur2_s3_prefix               = var.cur2_s3_prefix
   tags                         = var.tags

@@ -19,6 +19,14 @@ resource "aws_iam_role" "integration" {
     ]
   })
   tags = var.tags
+
+  # Create the role last. A bucket or export name conflict then stops the apply before
+  # the role exists, so nothing is registered.
+  depends_on = [
+    aws_s3_bucket_policy.cur_delivery,
+    aws_cur_report_definition.legacy,
+    aws_bcmdataexports_export.cur2,
+  ]
 }
 
 # nOpsBucketPolicy: read-only access to the CUR bucket. Same statements as the

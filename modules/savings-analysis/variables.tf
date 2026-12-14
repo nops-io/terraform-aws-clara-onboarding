@@ -61,6 +61,12 @@ variable "create_legacy_cur" {
   default     = true
 }
 
+variable "use_existing_legacy_cur" {
+  type        = bool
+  description = "true: a Legacy CUR named cur_report_name already delivers to cur_bucket_name. The module creates nothing for it and reports its name."
+  default     = false
+}
+
 variable "cur_report_name" {
   type        = string
   description = "Legacy CUR report name. Empty means nops_cur_<client_id>_hourly."
@@ -69,13 +75,19 @@ variable "cur_report_name" {
 
 variable "cur_s3_prefix" {
   type        = string
-  description = "S3 prefix for the Legacy CUR. Matches the CloudFormation default."
+  description = "S3 prefix for the Legacy CUR. Matches the CloudFormation default. Empty (the bucket root) only with use_existing_legacy_cur."
   default     = "nops-cur"
 }
 
 variable "create_cur2" {
   type        = bool
   description = "Create the CUR 2.0 (BCM data export) in the same bucket. Required for Clara's Bedrock details."
+  default     = false
+}
+
+variable "use_existing_cur2" {
+  type        = bool
+  description = "true: a CUR 2.0 export named cur2_export_name already delivers to cur_bucket_name. The module creates nothing for it and reports its name."
   default     = false
 }
 
@@ -87,7 +99,7 @@ variable "cur2_export_name" {
 
 variable "cur2_s3_prefix" {
   type        = string
-  description = "S3 prefix for CUR 2.0. Matches the CloudFormation default."
+  description = "S3 prefix for CUR 2.0. Matches the CloudFormation default. Empty (the bucket root) only with use_existing_cur2."
   default     = "nops-cur2"
 }
 

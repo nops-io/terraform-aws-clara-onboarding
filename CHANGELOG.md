@@ -1,6 +1,29 @@
 # Changelog
 
-## 0.1.1 (Unreleased)
+## 0.2.0 (Unreleased)
+
+ENHANCEMENTS:
+
+- `use_existing_legacy_cur` and `use_existing_cur2`: use a Legacy CUR or CUR 2.0 export that already delivers to `cur_bucket_name`.
+  The module creates nothing for it. An existing Legacy CUR name is in the `cur_report_name` output and `registration`;
+  an existing CUR 2.0 export name is in `registration` only.
+- The plan checks an existing Legacy CUR: hourly granularity, resource IDs, delivery to `cur_bucket_name` and `cur_s3_prefix`,
+  and `us-east-1`. There is no plan-time check for an existing CUR 2.0 export.
+- `cur_s3_prefix` and `cur2_s3_prefix` can be empty for an existing export that writes to the bucket root.
+  `use_existing_legacy_cur` and `use_existing_cur2` need `create_cur_bucket = false`.
+- The integration role is created after the CUR bucket and exports, so a bucket or export failure stops the apply before the role exists.
+
+BUG FIXES:
+
+- The child role stack instances (Savings Analysis and Commitment Management) set `stack_set_instance_region` instead of
+  the `region` argument of `aws_cloudformation_stack_set_instance`, which AWS provider 6.x deprecates. They deploy to the
+  same region as in 0.1.1, and the StackSets keep `region = stack_set_region`.
+
+DEPRECATIONS:
+
+- `enable_child_roles`: Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0.
+
+## 0.1.1
 
 ENHANCEMENTS:
 

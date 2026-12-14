@@ -238,3 +238,533 @@ run "created_bucket_still_gets_the_delivery_policy" {
   }
 }
 
+
+run "existing_exports_pass_names_through" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_report_name         = "acme_cur"
+    cur_s3_prefix           = "billing"
+    create_cur2             = false
+    use_existing_cur2       = true
+    cur2_export_name        = "acme_cur2"
+    cur2_s3_prefix          = "billing2"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_s3_bucket.existing[0]
+    values = {
+      region = "us-east-1"
+    }
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "nops-test-cur-bucket"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  assert {
+    condition     = length(aws_cur_report_definition.legacy) == 0 && length(aws_bcmdataexports_export.cur2) == 0
+    error_message = "Existing exports must not be created."
+  }
+
+  assert {
+    condition     = output.cur_report_name == "acme_cur" && output.cur2_export_name == "acme_cur2" && output.cur2_s3_prefix == "billing2"
+    error_message = "Existing export names must be reported."
+  }
+
+  assert {
+    condition     = output.cur2_export_arn == null
+    error_message = "An existing CUR 2.0 export has no ARN from this module."
+  }
+}
+
+run "create_and_use_existing_legacy_cur_conflict" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_legacy_cur       = true
+    use_existing_legacy_cur = true
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "nops-test-cur-bucket"
+      s3_prefix                  = "nops-cur"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "create_and_use_existing_cur2_conflict" {
+  command = plan
+
+  variables {
+    permission_mode   = "minimal"
+    create_cur2       = true
+    use_existing_cur2 = true
+    cur2_export_name  = "acme_cur2"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "existing_legacy_cur_that_fits_passes" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  assert {
+    condition     = length(terraform_data.existing_legacy_cur_guard) == 1
+    error_message = "A Legacy CUR that fits must pass the guard."
+  }
+}
+
+run "existing_legacy_cur_must_be_hourly" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "DAILY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "existing_legacy_cur_needs_resource_ids" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = []
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "existing_legacy_cur_bucket_must_match" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "other-bucket"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "existing_legacy_cur_prefix_must_match" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "elsewhere"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "use_existing_legacy_cur_needs_a_name" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = ""
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "use_existing_cur2_needs_a_name" {
+  command = plan
+
+  variables {
+    permission_mode   = "minimal"
+    use_existing_cur2 = true
+    cur2_export_name  = ""
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "existing_legacy_cur_must_be_in_us_east_1" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "eu-west-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "existing_exports_at_the_bucket_root_pass" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_report_name         = "acme_cur"
+    cur_s3_prefix           = ""
+    create_cur2             = false
+    use_existing_cur2       = true
+    cur2_export_name        = "acme_cur2"
+    cur2_s3_prefix          = ""
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = ""
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  assert {
+    condition     = output.cur_s3_prefix == "" && output.cur2_s3_prefix == ""
+    error_message = "An empty prefix must be reported as the bucket root."
+  }
+}
+
+run "existing_legacy_cur_at_the_bucket_root_needs_an_empty_prefix" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_report_name         = "acme_cur"
+    cur_s3_prefix           = "nops-cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = ""
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
+
+run "empty_cur_s3_prefix_needs_an_existing_legacy_cur" {
+  command = plan
+
+  variables {
+    permission_mode = "minimal"
+    cur_s3_prefix   = ""
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "empty_cur2_s3_prefix_needs_an_existing_cur2" {
+  command = plan
+
+  variables {
+    permission_mode = "minimal"
+    create_cur2     = true
+    cur2_s3_prefix  = ""
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "use_existing_legacy_cur_needs_an_existing_bucket" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = true
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = ["RESOURCES"]
+      s3_bucket                  = "nops-test-cur-bucket"
+      s3_prefix                  = "nops-cur"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "use_existing_cur2_needs_an_existing_bucket" {
+  command = plan
+
+  variables {
+    permission_mode   = "minimal"
+    create_cur_bucket = true
+    use_existing_cur2 = true
+    cur2_export_name  = "acme_cur2"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "existing_legacy_cur_with_no_schema_elements_fails_the_guard" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_bucket_name         = "acme-cur"
+    cur_s3_prefix           = "billing"
+    cur_report_name         = "acme_cur"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_cur_report_definition.existing[0]
+    values = {
+      time_unit                  = "HOURLY"
+      additional_schema_elements = null
+      s3_bucket                  = "acme-cur"
+      s3_prefix                  = "billing"
+      s3_region                  = "us-east-1"
+    }
+  }
+
+  expect_failures = [terraform_data.existing_legacy_cur_guard]
+}
