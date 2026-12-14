@@ -238,3 +238,81 @@ run "created_bucket_still_gets_the_delivery_policy" {
   }
 }
 
+
+run "existing_exports_pass_names_through" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_cur_bucket       = false
+    create_legacy_cur       = false
+    use_existing_legacy_cur = true
+    cur_report_name         = "acme_cur"
+    cur_s3_prefix           = "billing"
+    create_cur2             = false
+    use_existing_cur2       = true
+    cur2_export_name        = "acme_cur2"
+    cur2_s3_prefix          = "billing2"
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  override_data {
+    target = data.aws_s3_bucket.existing[0]
+    values = {
+      region = "us-east-1"
+    }
+  }
+
+  assert {
+    condition     = length(aws_cur_report_definition.legacy) == 0 && length(aws_bcmdataexports_export.cur2) == 0
+    error_message = "Existing exports must not be created."
+  }
+
+  assert {
+    condition     = output.cur_report_name == "acme_cur" && output.cur2_export_name == "acme_cur2" && output.cur2_s3_prefix == "billing2"
+    error_message = "Existing export names must be reported."
+  }
+
+  assert {
+    condition     = output.cur2_export_arn == null
+    error_message = "An existing CUR 2.0 export has no ARN from this module."
+  }
+}
+
+run "create_and_use_existing_legacy_cur_conflict" {
+  command = plan
+
+  variables {
+    permission_mode         = "minimal"
+    create_legacy_cur       = true
+    use_existing_legacy_cur = true
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}
+
+run "create_and_use_existing_cur2_conflict" {
+  command = plan
+
+  variables {
+    permission_mode   = "minimal"
+    create_cur2       = true
+    use_existing_cur2 = true
+  }
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  expect_failures = [terraform_data.export_choice_guard]
+}

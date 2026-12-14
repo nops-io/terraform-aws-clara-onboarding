@@ -125,6 +125,20 @@ resource "aws_s3_bucket_policy" "cur_delivery" {
   depends_on = [aws_s3_bucket_public_access_block.cur]
 }
 
+# Each export is either created here or already exists (use_existing_*), never both.
+resource "terraform_data" "export_choice_guard" {
+  lifecycle {
+    precondition {
+      condition     = !(var.create_legacy_cur && var.use_existing_legacy_cur)
+      error_message = "create_legacy_cur and use_existing_legacy_cur cannot both be true: choose whether the module creates the Legacy CUR or uses yours."
+    }
+    precondition {
+      condition     = !(var.create_cur2 && var.use_existing_cur2)
+      error_message = "create_cur2 and use_existing_cur2 cannot both be true: choose whether the module creates the CUR 2.0 export or uses yours."
+    }
+  }
+}
+
 # Legacy CUR, the report Clara's Savings Analysis ingests.
 resource "aws_cur_report_definition" "legacy" {
   provider = aws.us_east_1
