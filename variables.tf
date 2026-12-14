@@ -119,11 +119,11 @@ variable "cur_report_name" {
 
 variable "cur_s3_prefix" {
   type        = string
-  description = "S3 prefix for the Legacy CUR. Must match what you enter in the Clara wizard."
+  description = "S3 prefix for the Legacy CUR. Must match what you enter in the Clara wizard. Empty (the bucket root) only with use_existing_legacy_cur."
   default     = "nops-cur"
 
   validation {
-    condition     = can(regex("^[0-9A-Za-z._/-]+$", var.cur_s3_prefix))
+    condition     = can(regex("^[0-9A-Za-z._/-]*$", var.cur_s3_prefix))
     error_message = "cur_s3_prefix may contain letters, digits, dots, underscores, slashes and hyphens."
   }
 }
@@ -141,11 +141,11 @@ variable "cur2_export_name" {
 
 variable "cur2_s3_prefix" {
   type        = string
-  description = "S3 prefix for CUR 2.0. Keep nops-cur2 unless Clara is told otherwise: Full Platform's S3 data deny exempts that folder."
+  description = "S3 prefix for CUR 2.0. Keep nops-cur2 unless Clara is told otherwise: Full Platform's S3 data deny exempts that folder. Empty (the bucket root) only with use_existing_cur2."
   default     = "nops-cur2"
 
   validation {
-    condition     = can(regex("^[0-9A-Za-z._/-]+$", var.cur2_s3_prefix))
+    condition     = can(regex("^[0-9A-Za-z._/-]*$", var.cur2_s3_prefix))
     error_message = "cur2_s3_prefix may contain letters, digits, dots, underscores, slashes and hyphens."
   }
 }

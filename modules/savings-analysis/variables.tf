@@ -75,7 +75,7 @@ variable "cur_report_name" {
 
 variable "cur_s3_prefix" {
   type        = string
-  description = "S3 prefix for the Legacy CUR. Matches the CloudFormation default."
+  description = "S3 prefix for the Legacy CUR. Matches the CloudFormation default. Empty (the bucket root) only with use_existing_legacy_cur."
   default     = "nops-cur"
 }
 
@@ -99,7 +99,7 @@ variable "cur2_export_name" {
 
 variable "cur2_s3_prefix" {
   type        = string
-  description = "S3 prefix for CUR 2.0. Matches the CloudFormation default."
+  description = "S3 prefix for CUR 2.0. Matches the CloudFormation default. Empty (the bucket root) only with use_existing_cur2."
   default     = "nops-cur2"
 }
 

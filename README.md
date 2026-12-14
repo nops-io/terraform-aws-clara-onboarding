@@ -132,7 +132,7 @@ Bring your own CUR: deliver into an existing bucket and reuse an existing Legacy
 ```hcl
 module "clara" {
   source  = "nops-io/clara-onboarding/aws"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   providers = {
     aws           = aws
@@ -146,7 +146,7 @@ module "clara" {
   create_legacy_cur       = false
   use_existing_legacy_cur = true
   cur_report_name         = "<your-existing-legacy-cur-name>"
-  cur_s3_prefix           = "<prefix-of-your-existing-legacy-cur>"
+  cur_s3_prefix           = "<prefix-of-your-existing-legacy-cur>" # "" if it writes to the bucket root
   permission_mode         = "minimal"
 }
 ```
@@ -206,9 +206,9 @@ Full examples are in `examples/`.
 | `use_existing_legacy_cur` | `true`: use a Legacy CUR named `cur_report_name` that already delivers to `cur_bucket_name`. The module creates nothing for it. Set `create_legacy_cur = false` too. | `false` |
 | `use_existing_cur2` | `true`: use a CUR 2.0 export named `cur2_export_name` that already delivers to `cur_bucket_name`. The module creates nothing for it. Set `create_cur2 = false` too. | `false` |
 | `cur_report_name` | Legacy CUR report name. Empty means `nops_cur_<client_id>_hourly`. Required with `use_existing_legacy_cur`. | `""` |
-| `cur_s3_prefix` | Legacy CUR S3 prefix. Match what you enter in Clara. | `nops-cur` |
+| `cur_s3_prefix` | Legacy CUR S3 prefix. Match what you enter in Clara. Can be `""` (bucket root) only with `use_existing_legacy_cur`. | `nops-cur` |
 | `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. Required with `use_existing_cur2`. | `""` |
-| `cur2_s3_prefix` | CUR 2.0 S3 prefix. | `nops-cur2` |
+| `cur2_s3_prefix` | CUR 2.0 S3 prefix. Can be `""` (bucket root) only with `use_existing_cur2`. | `nops-cur2` |
 | `organizational_unit_ids` | Root or OU ids for the child role StackSet that Commitment Management deploys. Also used by the deprecated `enable_child_roles`. | `[]` |
 | `stack_set_region` | Region the child role stack instances deploy to. Set it when your organization only allows some regions. The StackSets are managed in the default provider's region, so point that provider at an allowed region too. Unset deploys the instances to `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
 | `tags` | Tags for supported resources. | `{}` |
@@ -248,7 +248,7 @@ Review `modules/savings-analysis/policies/` for the full documents, or see
 - Commitment Management creates CloudFormation stacks with the same templates Clara's wizard uses. A stack name collision with an existing Clara stack fails the plan.
 - An existing CUR bucket is never changed. A bucket policy is a single document, so writing one would replace the policy the customer already has. The module reads the bucket and fails the plan unless it is in us-east-1.
 - An existing Legacy CUR (`use_existing_legacy_cur = true`) is checked at plan time. It must be hourly, include resource IDs, deliver to `cur_bucket_name` under `cur_s3_prefix`, and be in us-east-1. A missing report fails the plan. There is no plan-time check for an existing CUR 2.0 export, because AWS has no data source for it. Check its name and prefix yourself.
-- `use_existing_*` and `create_*` cannot both be `true` for the same export.
+- `use_existing_*` and `create_*` cannot both be `true` for the same export. `use_existing_*` needs `create_cur_bucket = false`.
 - Commitment Management deploys ShareSave into one dedicated account. Clara's wizard can also deploy it to several purchase accounts through a StackSet. The module does not do that yet.
 - IAM names are account-wide. An account that already has the Clara CloudFormation stacks needs those resources imported before this module can run.
 - The ExternalId is a shared secret for the trust. Changing it breaks the trust until Clara is updated.

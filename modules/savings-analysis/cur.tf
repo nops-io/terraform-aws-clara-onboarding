@@ -144,6 +144,22 @@ resource "terraform_data" "export_choice_guard" {
       condition     = !var.use_existing_cur2 || var.cur2_export_name != ""
       error_message = "use_existing_cur2 needs cur2_export_name: the name of your existing CUR 2.0 export."
     }
+    precondition {
+      condition     = !var.use_existing_legacy_cur || !var.create_cur_bucket
+      error_message = "use_existing_legacy_cur needs an existing bucket: set create_cur_bucket = false."
+    }
+    precondition {
+      condition     = !var.use_existing_cur2 || !var.create_cur_bucket
+      error_message = "use_existing_cur2 needs an existing bucket: set create_cur_bucket = false."
+    }
+    precondition {
+      condition     = var.cur_s3_prefix != "" || var.use_existing_legacy_cur
+      error_message = "cur_s3_prefix can be empty only for an existing Legacy CUR that writes to the bucket root."
+    }
+    precondition {
+      condition     = var.cur2_s3_prefix != "" || var.use_existing_cur2
+      error_message = "cur2_s3_prefix can be empty only for an existing CUR 2.0 export that writes to the bucket root."
+    }
   }
 }
 
@@ -166,7 +182,7 @@ resource "terraform_data" "existing_legacy_cur_guard" {
       error_message = "The Legacy CUR ${local.cur_report_name} must have hourly granularity. Its granularity is ${data.aws_cur_report_definition.existing[0].time_unit}."
     }
     precondition {
-      condition     = contains(data.aws_cur_report_definition.existing[0].additional_schema_elements, "RESOURCES")
+      condition     = contains(coalesce(data.aws_cur_report_definition.existing[0].additional_schema_elements, []), "RESOURCES")
       error_message = "The Legacy CUR ${local.cur_report_name} must include resource IDs."
     }
     precondition {
