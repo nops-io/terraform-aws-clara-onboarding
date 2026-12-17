@@ -40,6 +40,7 @@
         "macie2:SearchResources",
         "macie2:GetSensitiveDataOccurrences",
         "nimble:GetStreamingSession",
+        "organizations:ListRoots",
         "polly:SynthesizeSpeech",
         "proton:GetEnvironmentTemplate",
         "proton:GetServiceTemplate",
@@ -86,6 +87,7 @@
         "sso:Get*",
         "sso:List*",
         "storagegateway:DescribeChapCredentials",
+        "support:DescribeCases",
         "support:DescribeCommunications",
         "timestream:ListDatabases",
         "timestream:ListTables",
@@ -94,8 +96,8 @@
         "transfer:Describe*",
         "transfer:List*",
         "waf-regional:GetChangeToken",
+        "wellarchitected:*",
         "workmail:DescribeUser",
-        "workmail:GetMailUserDetails",
         "workmail:ListUsers"
       ],
       "Resource": "*"

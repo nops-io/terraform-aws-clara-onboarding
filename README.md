@@ -43,7 +43,7 @@ provider "clara" {}
 
 module "clara" {
   source  = "nops-io/clara-onboarding/aws"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   providers = {
     aws           = aws
@@ -57,7 +57,7 @@ module "clara" {
 
 module "clara_registration" {
   source           = "nops-io/clara-onboarding/aws//modules/registration"
-  version          = "~> 0.1"
+  version          = "~> 0.2"
   payer_account_id = "<payer-account-id>"
   registration     = module.clara.registration
 }
@@ -93,7 +93,7 @@ Savings Analysis, Minimum Platform:
 ```hcl
 module "clara" {
   source  = "nops-io/clara-onboarding/aws"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   providers = {
     aws           = aws
@@ -112,7 +112,7 @@ Savings Analysis, Full Platform:
 ```hcl
 module "clara" {
   source  = "nops-io/clara-onboarding/aws"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   providers = {
     aws           = aws
@@ -164,7 +164,7 @@ provider "aws" {
 
 module "clara" {
   source  = "nops-io/clara-onboarding/aws"
-  version = "~> 0.1"
+  version = "~> 0.2"
 
   providers = {
     aws           = aws
@@ -228,19 +228,28 @@ Full examples are in `examples/`.
 
 ## Permissions
 
-The policies are the same ones Clara's CloudFormation templates attach. Both levels are mostly read-only, but they include some
-actions that change your account:
+The policies are the same ones Clara's CloudFormation templates attach, and both levels are read-only.
 
-- **Minimum Platform:** `cur:PutReportDefinition`, `bcm-data-exports:CreateExport`, `bcm-data-exports:UpdateExport` (to manage
-  the Clara CUR exports), `support:CreateCase`, and `sts:AssumeRole`.
-- **Full Platform** adds, among others: `ec2:CreateSnapshot`, `ec2:CreateTags`, `ec2:DeleteVolume`, `rds:AddTagsToResource`,
-  `cur:DeleteReportDefinition`, `ce:CreateAnomalyMonitor`, `ce:UpdateCostAllocationTagsStatus`, `events:CreateEventBus`,
-  `organizations:InviteAccountToOrganization`, `servicequotas:RequestServiceQuotaIncrease`, `support:ResolveCase`, and
-  `wellarchitected:*`. It also attaches the AWS-managed `ReadOnlyAccess` policy, plus deny policies that block reading data
-  outside the CUR bucket.
+- **Minimum Platform** (`nOpsMinimumPlatformPermissions`): billing export, Cost Explorer, Savings Plans, Reserved
+  Instance and organization account reads, plus `sts:AssumeRole` on the `nops-sa-child-role-minimal` member-account role. Nothing else.
+- **Full Platform** (`nOpsFullPlatformPermissions`): the AWS-managed `ReadOnlyAccess` policy, a few reads it does not grant
+  (Cost Optimization Hub, pricing, CloudWatch metric data), and `sts:AssumeRole` on the `nops-sa-child-role` member-account
+  role. Two deny policies block reads of sensitive data and actions ReadOnlyAccess would otherwise allow (including
+  `wellarchitected:*`), and a third blocks reading S3 objects outside the CUR bucket.
 
-Review `modules/savings-analysis/policies/` for the full documents, or see
-[Permissions & Resources](https://help.nops.io/aws/permissions-and-resources) for what each level is used for.
+The only actions that change anything are two Cost Explorer settings in Full Platform, which touch no resource:
+`ce:StartSavingsPlansPurchaseRecommendationGeneration` (refresh Savings Plans recommendations) and `ce:CreateAnomalyMonitor`
+(create the nOps Cost Anomaly Detection monitor). Cost Optimization Hub enrollment is not granted: opt in yourself if you want
+its recommendations. The child roles in member accounts follow the same rules.
+
+`terraform test` fails if any Allow in these policies is not a read (`tests/read_only_policies.tftest.hcl`, the same rule
+Clara enforces on its templates). Review `modules/savings-analysis/policies/` and `modules/child-roles/templates/` for the full
+documents, or see [Permissions & Resources](https://help.nops.io/aws/permissions-and-resources) for what each level is used
+for.
+
+Versions before 0.2.0 granted writes: the Minimum Platform could create and update CUR exports and open support cases, and the
+Full Platform could also delete EBS volumes, create snapshots, tag EC2 and RDS resources, invite accounts to the organization
+and request quota increases, among others. Upgrading to 0.2.0 replaces the policy documents in place; see the changelog.
 
 ## Notes
 
