@@ -9,7 +9,6 @@ Use one module for every AWS onboarding feature. Enable the features you want wi
 | Feature | Variable | Creates |
 |---|---|---|
 | Savings Analysis | `enable_savings_analysis` (default `true`) | Integration role with a locked trust, Minimum or Full Platform policies, CUR bucket, Legacy CUR, optional CUR 2.0 export |
-| Child roles (deprecated) | `enable_child_roles` (default `false`) | Read role in every member account of your organization, deployed with a service-managed StackSet. Requires Savings Analysis. Deprecated: see Inputs. |
 | Commitment Management | `enable_commitment_management` (default `false`) | Central role, payer read role, child read roles (StackSet) and the ShareSave role in a dedicated child account. Requires Savings Analysis. |
 
 Full Platform is not a separate feature. It is `permission_mode = "full"` on Savings Analysis.
@@ -81,7 +80,7 @@ Use one of the onboarding paths per payer account: the CloudFormation wizard, th
 
 - Terraform `>= 1.6.0`
 - AWS provider `~> 6.0`, `random ~> 3.6`, `time ~> 0.12`
-- Run in the payer (management) account. Commitment Management (and the deprecated child roles) also needs CloudFormation StackSets trusted access for the organization.
+- Run in the payer (management) account. Commitment Management also needs CloudFormation StackSets trusted access for the organization.
 - A second provider, `aws.sharesave`, configured for a dedicated child account. It is used only when `enable_commitment_management = true`, and the module refuses to deploy the ShareSave role into the payer account.
 - A `us-east-1` provider, passed as `aws.us_east_1`. CUR and BCM data exports are only available in `us-east-1`.
 - Cost Explorer enabled in the payer account, and the root user must allow IAM access to billing information. Without both, Clara's `ce:` checks fail with "User not enabled for cost explorer access". The module cannot set either.
@@ -187,7 +186,6 @@ Full examples are in `examples/`.
 | Name | Description | Default |
 |---|---|---|
 | `enable_savings_analysis` | Deploy the Savings Analysis integration. | `true` |
-| `enable_child_roles` | Deploy the child role StackSet. Requires Savings Analysis. Deprecated: Clara's Terraform setup onboards the payer account only. Kept for existing configurations; it will be removed in 1.0. | `false` |
 | `enable_commitment_management` | Deploy Commitment Management. Requires Savings Analysis and `aws.sharesave`. | `false` |
 | `commitment_external_id` | ExternalId for the Commitment Management central role. Sensitive. Generated when null. | `null` |
 | `sharesave_external_id` | ExternalId for the ShareSave role. Sensitive. Generated when null. | `null` |
@@ -209,8 +207,8 @@ Full examples are in `examples/`.
 | `cur_s3_prefix` | Legacy CUR S3 prefix. Match what you enter in Clara. Can be `""` (bucket root) only with `use_existing_legacy_cur`. | `nops-cur` |
 | `cur2_export_name` | CUR 2.0 export name. Empty means `nops_cur2_<client_id>_hourly`. Required with `use_existing_cur2`. | `""` |
 | `cur2_s3_prefix` | CUR 2.0 S3 prefix. Can be `""` (bucket root) only with `use_existing_cur2`. | `nops-cur2` |
-| `organizational_unit_ids` | Root or OU ids for the child role StackSet that Commitment Management deploys. Also used by the deprecated `enable_child_roles`. | `[]` |
-| `stack_set_region` | Region for the child role StackSets: where each StackSet is managed and where its instances deploy. Set it when your organization only allows some regions. Unset keeps the StackSets in the default provider's region with instances in `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
+| `organizational_unit_ids` | Root or OU ids for the child role StackSet that Commitment Management deploys. | `[]` |
+| `stack_set_region` | Region for the Commitment Management StackSets: where each StackSet is managed and where its instances deploy. Set it when your organization only allows some regions. Unset keeps the StackSets in the default provider's region with instances in `us-east-1`. CUR exports stay in `us-east-1`. | `null` |
 | `tags` | Tags for supported resources. | `{}` |
 
 ## Outputs
@@ -221,7 +219,6 @@ Full examples are in `examples/`.
 | `external_id` | ExternalId. Sensitive. |
 | `permission_mode` | Permission level of the integration role: `minimal` or `full`. |
 | `cur_bucket_name`, `cur_report_name`, `cur2_export_arn` | CUR resources, or `null`. `cur_report_name` is also set for an existing Legacy CUR. `cur2_export_arn` is set only for a CUR 2.0 export the module creates. The name of either export is in `registration`. |
-| `child_role_name` | Deprecated child role deployed to member accounts, or `null`. |
 | `commitment_central_role_arn` | Commitment Management central role, or `null`. |
 | `commitment_sharesave_role_arn` | ShareSave role, or `null`. |
 | `registration` | All registration values in one object. Sensitive. |
@@ -231,19 +228,18 @@ Full examples are in `examples/`.
 The policies are the same ones Clara's CloudFormation templates attach, and both levels are read-only.
 
 - **Minimum Platform** (`nOpsMinimumPlatformPermissions`): billing export, Cost Explorer, Savings Plans, Reserved
-  Instance and organization account reads, plus `sts:AssumeRole` on the `nops-sa-child-role-minimal` member-account role. Nothing else.
+  Instance and organization account reads. Nothing else.
 - **Full Platform** (`nOpsFullPlatformPermissions`): the AWS-managed `ReadOnlyAccess` policy, a few reads it does not grant
-  (Cost Optimization Hub, pricing, CloudWatch metric data), and `sts:AssumeRole` on the `nops-sa-child-role` member-account
-  role. Two deny policies block reads of sensitive data and actions ReadOnlyAccess would otherwise allow (including
+  (Cost Optimization Hub, pricing, CloudWatch metric data). Two deny policies block reads of sensitive data and actions ReadOnlyAccess would otherwise allow (including
   `wellarchitected:*`), and a third blocks reading S3 objects outside the CUR bucket.
 
 The only actions that change anything are two Cost Explorer settings in Full Platform, which touch no resource:
 `ce:StartSavingsPlansPurchaseRecommendationGeneration` (refresh Savings Plans recommendations) and `ce:CreateAnomalyMonitor`
 (create the nOps Cost Anomaly Detection monitor). Cost Optimization Hub enrollment is not granted: opt in yourself if you want
-its recommendations. The child roles in member accounts follow the same rules.
+its recommendations.
 
 `terraform test` fails if any Allow in these policies is not a read (`tests/read_only_policies.tftest.hcl`, the same rule
-Clara enforces on its templates). Review `modules/savings-analysis/policies/` and `modules/child-roles/templates/` for the full
+Clara enforces on its templates). Review `modules/savings-analysis/policies/` for the full
 documents, or see [Permissions & Resources](https://help.nops.io/aws/permissions-and-resources) for what each level is used
 for.
 
@@ -268,7 +264,6 @@ and request quota increases, among others. Upgrading to 0.2.0 replaces the polic
 
 - `examples/savings-analysis-minimum`
 - `examples/savings-analysis-full`
-- `examples/with-child-roles` (deprecated child roles)
 - `examples/commitment-management`
 - `examples/headless-registration` (needs the `nops-io/clara` provider)
 
